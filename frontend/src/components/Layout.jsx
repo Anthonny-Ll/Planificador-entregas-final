@@ -9,8 +9,12 @@ const MENUS = {
     ['/admin/usuarios', 'Usuarios'],
   ],
   estudiante: [
-    ['/materias', 'Materias'],
+    ['/plan', 'Plan'],
     ['/entregas', 'Entregas'],
+    ['/notas', 'Notas'],
+    ['/materias', 'Materias'],
+    ['/horario', 'Horario'],
+    ['/sincronizar', 'Brightspace'],
   ],
 }
 

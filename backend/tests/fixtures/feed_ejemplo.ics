@@ -1,0 +1,61 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Datos inventados para pruebas//ES
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:6606-1000001@udla.brightspace.com
+SUMMARY:Tarea: Documento de Análisis - Vencimiento
+DTSTART:20261020T045959Z
+DTEND:20261020T045959Z
+LOCATION:Universidad de Las Americas
+DESCRIPTION:Entrega del documento. Valorada en el 20% del Progreso 1.\nhttps://udla.brightspace.com/d2l/le/calendar/871193/event/1000001/detailsview
+END:VEVENT
+BEGIN:VEVENT
+UID:6606-1000002@udla.brightspace.com
+SUMMARY:Tarea: Documento de Análisis - Disponible
+DTSTART:20261006T050000Z
+DTEND:20261006T050000Z
+LOCATION:Universidad de Las Americas
+DESCRIPTION:<p>Ya puedes subir tu documento.</p>https://udla.brightspace.com/d2l/le/calendar/871193/event/1000002/detailsview
+END:VEVENT
+BEGIN:VEVENT
+UID:6606-1000003@udla.brightspace.com
+SUMMARY:Tarea: Documento de Análisis - La disponibilidad finaliza
+DTSTART:20261021T045959Z
+DTEND:20261021T045959Z
+LOCATION:Universidad de Las Americas
+DESCRIPTION:https://udla.brightspace.com/d2l/le/calendar/871193/event/1000003/detailsview
+END:VEVENT
+BEGIN:VEVENT
+UID:6606-1000004@udla.brightspace.com
+SUMMARY:Tarea: Prototipo navegable - Vencimiento
+DTSTART:20261118T045959Z
+DTEND:20261118T045959Z
+LOCATION:Universidad de Las Americas
+DESCRIPTION:Prototipo en React.&nbsp;https://udla.brightspace.com/d2l/home?ou=871193
+END:VEVENT
+BEGIN:VEVENT
+UID:6606-1000005@udla.brightspace.com
+SUMMARY:Cuestionario: Quiz de HTTP - Vencimiento
+DTSTART:20261110T045959Z
+DTEND:20261110T045959Z
+LOCATION:Universidad de Las Americas
+DESCRIPTION:https://udla.brightspace.com/d2l/le/calendar/871193/event/1000005/detailsview
+END:VEVENT
+BEGIN:VEVENT
+UID:6606-1000006@udla.brightspace.com
+SUMMARY:Tarea: Informe de laboratorio 3 - Vencimiento
+DTSTART:20261105T045959Z
+DTEND:20261105T045959Z
+LOCATION:Universidad de Las Americas
+DESCRIPTION:Informe del laboratorio. https://udla.brightspace.com/d2l/le/calendar/555001/event/1000006/detailsview
+END:VEVENT
+BEGIN:VEVENT
+UID:6606-0000099@udla.brightspace.com
+SUMMARY:Tarea: Ensayo de un semestre pasado - Vencimiento
+DTSTART:20250410T045959Z
+DTEND:20250410T045959Z
+LOCATION:Universidad de Las Americas
+DESCRIPTION:https://udla.brightspace.com/d2l/le/calendar/400100/event/99/detailsview
+END:VEVENT
+END:VCALENDAR

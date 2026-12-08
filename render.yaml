@@ -2,7 +2,7 @@
 # Un solo servicio: compila React y luego FastAPI sirve la página y la API.
 services:
   - type: web
-    name: planificador-entregas
+    name: planificador-core
     runtime: python
     plan: free
     buildCommand: cd frontend && npm install --include=dev && npm run build && cd ../backend && pip install -r requirements.txt

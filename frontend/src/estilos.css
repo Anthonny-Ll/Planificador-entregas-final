@@ -32,6 +32,8 @@ h2 { margin: 0 0 6px; font-size: 1.1rem; }
 .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
 .dos-columnas { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; align-items: start; }
 .dos-columnas > * { min-width: 0; }
+.dos-columnas--lista { grid-template-columns: minmax(300px, .8fr) 1.5fr; }
+.sin-salto { white-space: nowrap; }
 .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .fila--3 { grid-template-columns: repeat(3, 1fr); }
 .fila--form { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; }
@@ -91,12 +93,37 @@ th { color: var(--suave); font-weight: 600; font-size: .8rem; background: #f8f9f
 .acceso__caja { width: 100%; max-width: 400px; }
 .acceso__pie { text-align: center; color: var(--suave); font-size: .9rem; margin: 16px 0 0; }
 
+/* ---------- Notas ---------- */
+.grilla-notas { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; }
+.materia-notas { border-top: 5px solid; margin-bottom: 0; }
+.estado { border-radius: 999px; padding: 3px 11px; font-size: .8rem; font-weight: 600; background: #eef0f3; color: var(--suave); white-space: nowrap; }
+.estado--ok { background: var(--ok-bg); color: var(--ok); }
+.estado--alerta { background: #fff4e5; color: var(--alerta); }
+.estado--mal { background: var(--error-bg); color: var(--error); }
+.mensaje-meta { font-size: 1.02rem; font-weight: 600; margin: 4px 0 14px; }
+.cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.cifras div { background: #f8f9fa; border-radius: 8px; padding: 8px 10px; }
+.cifras span { display: block; font-size: .75rem; color: var(--suave); }
+.cifras b { font-size: 1.25rem; }
+.barra { display: flex; height: 10px; border-radius: 999px; background: #eef0f3; overflow: hidden; }
+.barra__calificado, .punto--calificado { background: var(--acento); }
+.barra__pendiente, .punto--pendiente { background: #a9b3c6; }
+.punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.leyenda { margin: 6px 0 12px; }
+.fila-meta { display: flex; align-items: end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.fila-meta label { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--suave); }
+.fila-meta input { width: 110px; padding: 5px 8px; }
+.input--nota { width: 72px; padding: 5px 7px; }
+.select--mini { width: auto; padding: 5px 7px; font-size: .85rem; }
+
 /* ---------- Pantallas chicas ---------- */
 @media (max-width: 860px) {
   .dos-columnas { grid-template-columns: 1fr; }
+  .grilla-notas { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   .fila, .fila--3 { grid-template-columns: 1fr; }
+  .cifras { grid-template-columns: 1fr 1fr; }
   .nav { flex-wrap: wrap; height: auto; gap: 0 14px; padding: 10px 16px 0; }
   .nav__links { order: 3; width: 100%; }
   .nav__link { padding: 12px 0 10px; }

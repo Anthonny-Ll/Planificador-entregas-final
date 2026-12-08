@@ -8,6 +8,7 @@ import pytest
 _carpeta = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_carpeta}/test.db"
 os.environ["ADMIN_PASSWORD"] = "ClaveAdmin1"
+os.environ["DEMO_DATOS"] = "0"  # sin datos de demostración
 
 from fastapi.testclient import TestClient  # noqa: E402
 

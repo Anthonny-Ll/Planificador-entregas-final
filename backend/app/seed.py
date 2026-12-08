@@ -1,12 +1,14 @@
 """Datos iniciales: el administrador y un catálogo de ejemplo (solo si la BD está vacía)."""
-from datetime import date
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import ADMIN_EMAIL, ADMIN_PASSWORD
+from app.core.config import ADMIN_EMAIL, ADMIN_PASSWORD, DEMO_DATOS
 from app.core.security import encriptar_password
-from app.models import Asignatura, Carrera, Periodo, Progreso, Usuario
+from app.models import (
+    Asignatura, BloqueClase, Carrera, Dependencia, Disponibilidad, Entrega, Inscripcion, Periodo, Progreso, Usuario,
+)
 
 CATALOGO = {
     ("ISW", "Ingeniería de Software"): [
@@ -56,4 +58,94 @@ def cargar_datos(db: Session) -> None:
             nombre="Estudiante Demo", correo="estudiante@udla.edu.ec",
             password_hash=encriptar_password("Estudiante123"), rol="estudiante",
         ))
+    db.commit()
+
+    if DEMO_DATOS:
+        cargar_demo(db)
+
+
+# ----------------------------------------------------------------------------
+# Datos de demostración del estudiante de prueba: un sílabo real del semestre.
+# Las fechas son RELATIVAS a hoy para que la demo siempre tenga entregas próximas
+# (en Render la BD se vuelve a crear en cada reinicio).
+#
+# (título, tipo, progreso, peso en el progreso, horas, días desde hoy, nota, activada, requiere)
+#   nota → ya calificada; activada → la fecha límite ya llegó de Brightspace;
+#   requiere → título de la entrega que tiene que estar lista antes.
+SILABO_DEMO = {
+    ("ISWZ3101", "#1f6feb", 9): [
+        ("Documento de Análisis", "proyecto", 1, 40, 6, -40, 9.2, True, None),
+        ("Taller de CSS (Flexbox y Grid)", "tarea", 1, 30, 3, -33, 8.5, True, None),
+        ("Maquetación desde Figma", "tarea", 1, 30, 5, -26, 9.5, True, None),
+        ("Prototipo en React", "proyecto", 2, 50, 8, 5, None, True, "Documento de Análisis"),
+        ("API con FastAPI", "proyecto", 2, 50, 10, 9, None, False, None),
+        ("Despliegue en Render", "tarea", 3, 30, 4, 16, None, False, "Prototipo en React"),
+        ("Video explicativo", "tarea", 3, 20, 3, 18, None, False, "Despliegue en Render"),
+        ("Presentación final", "examen", 3, 50, 6, 21, None, False, None),
+    ],
+    ("ISWZ2105", "#8250df", 8.5): [
+        ("Mapa conceptual", "tarea", 1, 50, 3, -35, 8, True, None),
+        ("Laboratorio fallos en cascada", "tarea", 1, 50, 5, -20, 7.5, True, None),
+        ("Avance del proyecto integrador", "proyecto", 2, 60, 6, 3, None, True, None),
+        ("Quiz de sistemas distribuidos", "examen", 2, 40, 2, 7, None, False, None),
+        ("Proyecto integrador final", "proyecto", 3, 100, 12, 20, None, False, "Avance del proyecto integrador"),
+    ],
+    ("ITIZ2201", "#1a7f37", 8): [
+        ("Modelo estrella TECNO-VENTAS", "tarea", 1, 50, 4, -38, 9, True, None),
+        ("ETL Titanic en Azure", "tarea", 1, 50, 4, -24, 8.5, True, None),
+        ("Laboratorio Power BI", "tarea", 2, 40, 3, 2, None, True, None),
+        ("Avance proyecto final BI", "proyecto", 2, 60, 8, 10, None, False, None),
+        ("Proyecto final BI (SERCOP)", "proyecto", 3, 100, 10, 24, None, False, "Avance proyecto final BI"),
+    ],
+}
+
+
+def hoy_quito() -> date:
+    from app.services.brightspace import ZONA_QUITO
+    return datetime.now(ZONA_QUITO).date()
+
+
+def cargar_demo(db: Session) -> None:
+    estudiante = db.scalar(select(Usuario).where(Usuario.correo == "estudiante@udla.edu.ec"))
+    periodo = db.scalar(select(Periodo).where(Periodo.activo.is_(True)))
+    if estudiante is None or periodo is None:
+        return
+    if db.scalar(select(Inscripcion).where(Inscripcion.usuario_id == estudiante.id)):
+        return  # ya tiene datos: no se toca nada
+    hoy = hoy_quito()
+    materias = []
+    for (codigo, color, meta), entregas in SILABO_DEMO.items():
+        asignatura = db.scalar(select(Asignatura).where(Asignatura.codigo == codigo))
+        if asignatura is None:
+            continue
+        insc = Inscripcion(usuario_id=estudiante.id, asignatura_id=asignatura.id, periodo_id=periodo.id,
+                           color=color, nota_meta=meta)
+        db.add(insc)
+        db.flush()
+        materias.append(insc)
+        progresos = {p.numero: p for p in asignatura.progresos}
+        creadas = {}
+        for titulo, tipo, numero, peso, horas, dias, nota, activada, requiere in entregas:
+            fecha = hoy + timedelta(days=dias)
+            entrega = Entrega(
+                inscripcion_id=insc.id, progreso_id=progresos[numero].id, titulo=titulo, tipo=tipo,
+                peso=peso, horas_estimadas=horas, fecha_estimada=fecha,
+                fecha_limite=fecha if activada else None, activada=activada,
+                nota=nota, estado="entregada" if nota is not None else "pendiente",
+                horas_reales=horas if nota is not None else None,
+            )
+            db.add(entrega)
+            db.flush()
+            creadas[titulo] = entrega
+            if requiere:
+                db.add(Dependencia(entrega_id=entrega.id, requiere_id=creadas[requiere].id))
+
+    # Clases de lunes a viernes de 18:50 a 21:50 (una materia por noche).
+    for dia in range(5):
+        db.add(BloqueClase(usuario_id=estudiante.id, dia_semana=dia, hora_inicio="18:50", hora_fin="21:50",
+                           inscripcion_id=materias[dia % len(materias)].id if materias else None))
+    # Puede estudiar en la tarde entre semana y un rato el fin de semana.
+    ventanas = [(d, "16:00", "23:00") for d in range(5)] + [(5, "09:00", "13:00"), (6, "15:00", "18:00")]
+    for dia, inicio, fin in ventanas:
+        db.add(Disponibilidad(usuario_id=estudiante.id, dia_semana=dia, hora_inicio=inicio, hora_fin=fin))
     db.commit()

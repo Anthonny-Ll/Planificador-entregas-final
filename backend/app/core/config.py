@@ -18,3 +18,7 @@ CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1
 
 # Por defecto, SQLite dentro de backend/. Se puede cambiar con DATABASE_URL.
 DATABASE_URL = os.getenv("DATABASE_URL", "")
+
+# Datos de demostración para el estudiante de prueba (materias, entregas, horario).
+# Las pruebas lo apagan con DEMO_DATOS=0 para empezar con una BD limpia.
+DEMO_DATOS = os.getenv("DEMO_DATOS", "1") == "1"

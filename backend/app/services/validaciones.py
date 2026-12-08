@@ -1,16 +1,3 @@
-"""Reglas de negocio que se validan en el BACKEND antes de grabar en la base de datos.
-
-Son funciones puras: reciben datos y devuelven la lista de errores encontrados
-(vacía si todo está bien). No dependen de FastAPI ni de la BD, así que se
-prueban directamente con pytest (tests/test_validaciones.py).
-
-El dato sensible del core son los PESOS DE LOS PROGRESOS de una asignatura:
-con ellos se calcula la nota final, la nota necesaria para llegar a la meta y la
-prioridad de cada entrega en el plan de estudio. Si se grabaran pesos que no
-suman 100, todos los cálculos de todos los estudiantes inscritos saldrían mal.
-Por eso no basta con validarlos en JavaScript: cualquiera puede saltarse el
-formulario y llamar a la API directamente (curl, Postman, /docs).
-"""
 import re
 from datetime import date
 
@@ -21,6 +8,7 @@ PATRON_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
 PATRON_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 TIPOS_ENTREGA = {"tarea", "proyecto", "examen"}
+ESTADOS_ENTREGA = {"pendiente", "en_progreso", "entregada"}
 TOLERANCIA = 0.01  # para comparar decimales (33.33 + 33.33 + 33.34)
 
 
@@ -113,4 +101,73 @@ def validar_entrega(titulo: str, tipo: str, peso: float, horas: float, peso_ya_c
         )
     if not 0 < horas <= 200:
         errores.append("Las horas estimadas deben ser mayores que 0 y como máximo 200.")
+    return errores
+
+
+def validar_nota(nota: float | None, escala: float) -> list[str]:
+    """La nota de una entrega va de 0 a la escala de la asignatura (None = quitar la nota)."""
+    if nota is not None and not 0 <= nota <= escala:
+        return [f"La nota debe estar entre 0 y {escala:g}."]
+    return []
+
+
+def validar_meta(nota_meta: float | None, escala: float) -> list[str]:
+    if nota_meta is not None and not 0 <= nota_meta <= escala:
+        return [f"La nota meta debe estar entre 0 y {escala:g}."]
+    return []
+
+
+def validar_estado(estado: str, horas_reales: float | None, tiene_nota: bool) -> list[str]:
+    """Cambio de estado de una entrega.
+
+    - Solo existen pendiente, en_progreso y entregada.
+    - Las horas reales solo se registran al marcarla como entregada.
+    - Una entrega con nota ya se entregó: no puede volver atrás sin quitar la nota.
+    """
+    errores = []
+    if estado not in ESTADOS_ENTREGA:
+        return ["El estado debe ser pendiente, en_progreso o entregada."]
+    if horas_reales is not None:
+        if estado != "entregada":
+            errores.append("Las horas reales solo se registran al marcar la entrega como entregada.")
+        elif not 0 < horas_reales <= 200:
+            errores.append("Las horas reales deben ser mayores que 0 y como máximo 200.")
+    if tiene_nota and estado != "entregada":
+        errores.append("La entrega ya tiene nota: quita la nota antes de cambiarla a otro estado.")
+    return errores
+
+
+# ---------------------------------------------------------- Horario y disponibilidad
+DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+
+def validar_franja(dia_semana: int, hora_inicio: str, hora_fin: str) -> list[str]:
+    """Una clase o una ventana de estudio: día válido, horas HH:MM y fin después del inicio."""
+    from app.services.intervalos import a_minutos
+
+    errores = []
+    if not 0 <= dia_semana <= 6:
+        errores.append("El día debe estar entre 0 (lunes) y 6 (domingo).")
+    try:
+        inicio, fin = a_minutos(hora_inicio), a_minutos(hora_fin)
+    except ValueError:
+        return errores + ["Las horas deben tener el formato HH:MM (ej. 18:50)."]
+    if fin <= inicio:
+        errores.append("La hora de fin debe ser posterior a la hora de inicio.")
+    return errores
+
+
+def validar_sin_cruces(franjas: list[tuple[int, str, str]], nombre: str) -> list[str]:
+    """Dos clases (o dos ventanas) del mismo día no pueden pisarse."""
+    from app.services.intervalos import a_minutos, se_pisan
+
+    errores = []
+    por_dia: dict[int, list[tuple[int, int, str]]] = {}
+    for dia, inicio, fin in franjas:
+        por_dia.setdefault(dia, []).append((a_minutos(inicio), a_minutos(fin), f"{inicio}–{fin}"))
+    for dia, lista in sorted(por_dia.items()):
+        lista.sort()
+        for a, b in zip(lista, lista[1:]):
+            if se_pisan(a[:2], b[:2]):
+                errores.append(f"El {DIAS[dia]} la {nombre} {a[2]} se cruza con {b[2]}.")
     return errores

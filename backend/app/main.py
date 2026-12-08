@@ -7,9 +7,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.controllers import admin_controller, auth_controller, estudiante_controller
+from app.controllers import (
+    admin_controller, auth_controller, estudiante_controller, plan_controller, sincronizacion_controller,
+)
 from app.core.config import CORS_ORIGINS
 from app.core.database import Base, SessionLocal, engine
+from app.core.migraciones import agregar_columnas_faltantes
 from app.seed import cargar_datos
 
 # Carpeta donde Vite deja el build de React (frontend/dist)
@@ -20,6 +23,7 @@ FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "di
 async def lifespan(app: FastAPI):
     """Al arrancar: crea las tablas y carga los datos iniciales si la BD está vacía."""
     Base.metadata.create_all(bind=engine)
+    agregar_columnas_faltantes(engine)  # BD creadas con la versión anterior
     with SessionLocal() as db:
         cargar_datos(db)
     yield
@@ -35,6 +39,8 @@ app.add_middleware(
 app.include_router(auth_controller.router)
 app.include_router(admin_controller.router)
 app.include_router(estudiante_controller.router)
+app.include_router(plan_controller.router)
+app.include_router(sincronizacion_controller.router)
 
 
 @app.get("/api/salud", tags=["Sistema"])
