@@ -253,7 +253,6 @@ frontend/
     components/                 Layout, Campo, ErrorServidor
     estilos.css · planificador.css
 render.yaml                     despliegue en Render
-docs/GUION_VIDEO.md             guion del video
 ```
 
 ## Ejecutar en local
