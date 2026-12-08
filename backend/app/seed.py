@@ -21,9 +21,9 @@ CATALOGO = {
         ("ISWZ3204", "Arquitectura de Software", 3, [25, 35, 40]),
         ("ISWZ3310", "Seguridad Informática", 2, [25, 35, 40]),
         ("EMPZ1001", "Emprendimiento UDLA", 2, [25, 35, 40]),
+        ("ITIZ3304", "Gestión de TI", 3, [25, 35, 40]),
     ],
     ("ITI", "Tecnologías de la Información"): [
-        ("ITIZ3304", "Gestión de TI", 3, [25, 35, 40]),
         ("ITIZ2201", "Análisis y Visualización de Datos", 3, [25, 35, 40]),
     ],
     ("IIA", "Ingeniería en Inteligencia Artificial"): [
@@ -36,6 +36,12 @@ CATALOGO = {
 # Solo se aplican si la asignatura todavía tiene el nombre viejo: no pisan lo que el admin haya editado.
 RENOMBRAR = {
     "ISWZ2105": ("Aplicaciones Distribuidas", "Sistemas Distribuidos"),
+}
+
+# Asignaturas que cambian de carrera (código → (carrera vieja, carrera nueva)).
+# Solo se mueven si siguen en la carrera vieja.
+MOVER = {
+    "ITIZ3304": ("ITI", "ISW"),  # Gestión de TI se cursa en Ingeniería de Software
 }
 
 
@@ -89,6 +95,11 @@ def asegurar_catalogo(db: Session) -> None:
         asignatura = db.scalar(select(Asignatura).where(Asignatura.codigo == cod))
         if asignatura is not None and asignatura.nombre == viejo:
             asignatura.nombre = nuevo
+    for cod, (vieja, nueva) in MOVER.items():
+        asignatura = db.scalar(select(Asignatura).where(Asignatura.codigo == cod))
+        destino = db.scalar(select(Carrera).where(Carrera.codigo == nueva))
+        if asignatura is not None and destino is not None and asignatura.carrera.codigo == vieja:
+            asignatura.carrera_id = destino.id
     db.flush()
 
 
