@@ -75,7 +75,7 @@ def test_cascada_materia_a_progresos_y_peso_cargado(cliente, estudiante):
     base = {"inscripcion_id": insc["id"], "progreso_id": p2["id"], "tipo": "proyecto", "horas_estimadas": 6}
     r = cliente.post("/api/entregas", headers=estudiante, json={**base, "titulo": "Documento de Análisis", "peso": 60})
     assert r.status_code == 201
-    assert r.json()["peso_final"] == 18  # 60 % del P2, que vale 30 %
+    assert r.json()["peso_final"] == 21  # 60 % del P2, que vale 35 %
     r = cliente.post("/api/entregas", headers=estudiante, json={**base, "titulo": "Otro", "peso": 50})
     assert r.status_code == 422  # 60 + 50 > 100
     progresos = cliente.get(f"/api/inscripciones/{insc['id']}/progresos", headers=estudiante).json()
@@ -118,16 +118,16 @@ def _entrega(cliente, estudiante, insc, numero, titulo, peso):
 
 
 def test_nota_actualiza_el_resumen_de_la_materia(cliente, estudiante):
-    insc = _inscribir(cliente, estudiante)  # Ingeniería Web: P1 30 %, meta 9
+    insc = _inscribir(cliente, estudiante)  # Ingeniería Web: P1 25 %, meta 9
     taller = _entrega(cliente, estudiante, insc, 1, "Taller 1", 50)
     _entrega(cliente, estudiante, insc, 1, "Taller 2", 50)
     r = cliente.patch(f"/api/entregas/{taller['id']}/nota", headers=estudiante, json={"nota": 8})
     assert r.status_code == 200
     assert r.json()["nota"] == 8 and r.json()["estado"] == "entregada"
     notas = cliente.get(f"/api/inscripciones/{insc['id']}/notas", headers=estudiante).json()
-    assert notas["acumulada"] == 1.2          # 8 × 15 % de la nota final
-    assert notas["peso_por_calificar"] == 85
-    assert notas["nota_necesaria"] == 9.18    # (9 − 1,2) / 0,85
+    assert notas["acumulada"] == 1            # 8 × 12,5 % de la nota final
+    assert notas["peso_por_calificar"] == 87.5
+    assert notas["nota_necesaria"] == 9.14    # (9 − 1) / 0,875
     assert notas["estado"] == "alcanzable"
     assert notas["progresos"][0]["promedio"] == 8
 

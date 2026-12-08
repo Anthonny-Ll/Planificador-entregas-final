@@ -8,7 +8,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.controllers import (
-    admin_controller, auth_controller, estudiante_controller, plan_controller, sincronizacion_controller,
+    admin_controller, auth_controller, demo_controller, estudiante_controller, plan_controller,
+    sincronizacion_controller,
 )
 from app.core.config import CORS_ORIGINS
 from app.core.database import Base, SessionLocal, engine
@@ -41,6 +42,7 @@ app.include_router(admin_controller.router)
 app.include_router(estudiante_controller.router)
 app.include_router(plan_controller.router)
 app.include_router(sincronizacion_controller.router)
+app.include_router(demo_controller.router)
 
 
 @app.get("/api/salud", tags=["Sistema"])

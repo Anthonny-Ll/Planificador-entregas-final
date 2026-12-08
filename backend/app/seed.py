@@ -6,24 +6,28 @@ from sqlalchemy.orm import Session
 
 from app.core.config import ADMIN_EMAIL, ADMIN_PASSWORD, DEMO_DATOS
 from app.core.security import encriptar_password
+from sqlalchemy import delete
+
 from app.models import (
-    Asignatura, BloqueClase, Carrera, Dependencia, Disponibilidad, Entrega, Inscripcion, Periodo, Progreso, Usuario,
+    Asignatura, BloqueClase, CalendarioConfig, Carrera, CursoBrightspace, Dependencia, Disponibilidad, Entrega,
+    EventoSinVincular, Inscripcion, Periodo, Progreso, Usuario,
 )
 
+# Todas las asignaturas usan los pesos del sílabo: P1 25 %, P2 35 %, P3 40 %.
 CATALOGO = {
     ("ISW", "Ingeniería de Software"): [
-        ("ISWZ2105", "Aplicaciones Distribuidas", 3, [30, 30, 40]),
-        ("ISWZ3101", "Ingeniería Web", 3, [30, 30, 40]),
+        ("ISWZ2105", "Aplicaciones Distribuidas", 3, [25, 35, 40]),
+        ("ISWZ3101", "Ingeniería Web", 3, [25, 35, 40]),
         ("ISWZ3204", "Arquitectura de Software", 3, [25, 35, 40]),
-        ("ISWZ3310", "Seguridad Informática", 2, [30, 30, 40]),
+        ("ISWZ3310", "Seguridad Informática", 2, [25, 35, 40]),
     ],
     ("ITI", "Tecnologías de la Información"): [
-        ("ITIZ3304", "Gestión de TI", 3, [30, 30, 40]),
-        ("ITIZ2201", "Análisis y Visualización de Datos", 3, [30, 35, 35]),
+        ("ITIZ3304", "Gestión de TI", 3, [25, 35, 40]),
+        ("ITIZ2201", "Análisis y Visualización de Datos", 3, [25, 35, 40]),
     ],
     ("IIA", "Ingeniería en Inteligencia Artificial"): [
-        ("IIAZ2101", "Aprendizaje Automático", 4, [30, 30, 40]),
-        ("IIAZ1102", "Probabilidad y Estadística", 3, [35, 35, 30]),
+        ("IIAZ2101", "Aprendizaje Automático", 4, [25, 35, 40]),
+        ("IIAZ1102", "Probabilidad y Estadística", 3, [25, 35, 40]),
     ],
 }
 
@@ -149,3 +153,22 @@ def cargar_demo(db: Session) -> None:
     for dia, inicio, fin in ventanas:
         db.add(Disponibilidad(usuario_id=estudiante.id, dia_semana=dia, hora_inicio=inicio, hora_fin=fin))
     db.commit()
+
+
+def reiniciar_demo(db: Session) -> None:
+    """Borra todo lo del estudiante de prueba y vuelve a cargar la demo con fechas desde hoy.
+
+    Hace falta cuando la BD es persistente (PostgreSQL en Neon): los datos de la demo
+    se crean una sola vez y, con el paso de los días, sus fechas quedarían vencidas.
+    Solo toca al estudiante de prueba; las demás cuentas no se modifican.
+    """
+    estudiante = db.scalar(select(Usuario).where(Usuario.correo == "estudiante@udla.edu.ec"))
+    if estudiante is None:
+        return
+    for insc in db.scalars(select(Inscripcion).where(Inscripcion.usuario_id == estudiante.id)).all():
+        db.delete(insc)  # también borra sus entregas (y sus dependencias)
+    for tabla in (BloqueClase, Disponibilidad, CursoBrightspace, EventoSinVincular, CalendarioConfig):
+        db.execute(delete(tabla).where(tabla.usuario_id == estudiante.id))
+    db.commit()
+    cargar_demo(db)
+

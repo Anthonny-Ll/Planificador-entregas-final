@@ -12,7 +12,7 @@ COLUMNAS_NUEVAS = {
     "entregas": {
         "fecha_limite": "DATE",
         "fecha_disponible": "DATE",
-        "activada": "BOOLEAN NOT NULL DEFAULT 0",
+        "activada": "BOOLEAN NOT NULL DEFAULT FALSE",  # FALSE sirve en SQLite y PostgreSQL
         "uid_brightspace": "VARCHAR(120)",
         "nota": "FLOAT",
         "horas_reales": "FLOAT",

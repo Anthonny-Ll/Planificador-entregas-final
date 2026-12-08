@@ -100,7 +100,7 @@ def test_plan_con_entregas_provisionales_y_riesgo(cliente, estudiante):
     chica = next(e for e in plan["entregas"] if e["titulo"] == "Chica")
     assert chica["en_riesgo"] and chica["horas_faltantes"] == 2 and chica["motivo"]
     meta = plan["metas"][0]
-    assert meta["maxima_si_se_pierde_lo_en_riesgo"] == 9.7  # 10 − 10 × 3 % / 100
+    assert meta["maxima_si_se_pierde_lo_en_riesgo"] == 9.75  # 10 − 10 × 2,5 % / 100
 
 
 def test_plan_sin_disponibilidad_avisa(cliente, estudiante):
@@ -171,3 +171,17 @@ def test_vincular_con_entrega_que_ya_tiene_otro_evento_409(cliente, estudiante):
 
 def test_sincronizar_sin_enlace_400(cliente, estudiante):
     assert cliente.post("/api/sincronizar", headers=estudiante).status_code == 400
+
+
+# ------------------------------------------------------------ demo
+def test_admin_reinicia_la_demo_y_el_estudiante_no_puede(cliente, admin, estudiante):
+    assert cliente.post("/api/admin/demo/reiniciar", headers=estudiante).status_code == 403
+    _inscribir(cliente, estudiante)  # algo que el reinicio debe reemplazar
+    r = cliente.post("/api/admin/demo/reiniciar", headers=admin)
+    assert r.status_code == 200
+    materias = cliente.get("/api/inscripciones", headers=estudiante).json()
+    assert len(materias) == 3
+    assert all(p["peso"] in (25, 35, 40) for p in
+               cliente.get(f"/api/inscripciones/{materias[0]['id']}/progresos", headers=estudiante).json())
+    plan = cliente.get("/api/planificador", headers=estudiante).json()
+    assert len(plan["entregas"]) == 11 and plan["avisos"] == []

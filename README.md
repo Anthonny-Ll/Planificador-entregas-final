@@ -34,7 +34,7 @@ Todo lo de `services/` son **funciones puras**: no usan la base de datos ni Fast
 
 ### 1. Notas y meta (`services/notas.py`)
 
-`peso_final` de una entrega (lo que vale en la nota final) = `peso × peso del progreso / 100`. Ejemplo: 60 % del Progreso 2, que vale 30 % → **18 %** de la nota final.
+`peso_final` de una entrega (lo que vale en la nota final) = `peso × peso del progreso / 100`. Ejemplo: 60 % del Progreso 2, que vale 35 % → **21 %** de la nota final.
 
 | Cálculo | Fórmula |
 |---|---|
@@ -221,7 +221,7 @@ Documentación interactiva en `/docs`.
 
 ## Tecnologías
 
-- **Backend:** FastAPI, SQLAlchemy 2, SQLite, PyJWT, httpx, icalendar. Contraseñas con PBKDF2-SHA256 (con sal). Organizado en MVC: `models`, `controllers`, `schemas` y `services`.
+- **Backend:** FastAPI, SQLAlchemy 2, SQLite en local y PostgreSQL (Neon) en Render, PyJWT, httpx, icalendar. Contraseñas con PBKDF2-SHA256 (con sal). Organizado en MVC: `models`, `controllers`, `schemas` y `services`.
 - **Frontend:** React 18 + Vite + React Router. CSS con nombres BEM, Grid/Flexbox y media queries (funciona en celular).
 - **Pruebas:** pytest — validaciones, notas, importancia, intervalos, grafo, planificador, Brightspace (con un `.ics` de datos inventados) y la API completa con una BD temporal.
 
@@ -295,7 +295,19 @@ pytest -v
 3. Cuando lo pida, escribir el valor de `ADMIN_PASSWORD`. `SECRET_KEY` la genera Render.
 4. Esperar el build (compila React y luego instala el backend). Un solo servicio sirve la página y la API.
 
-> En el plan gratuito de Render el disco no es permanente: al reiniciarse, la base SQLite se vuelve a crear con los datos iniciales (con fechas desde ese día). Para datos reales habría que usar PostgreSQL (basta con cambiar `DATABASE_URL`).
+### Base de datos persistente con Neon (PostgreSQL gratuito)
+
+En el plan gratuito de Render el disco no es permanente: con SQLite, la base se vuelve a crear con los datos iniciales cada vez que el servicio se reinicia o se apaga por inactividad. Para que los datos se guarden se usa una base PostgreSQL gratuita de [Neon](https://neon.tech):
+
+1. En Neon: crear un proyecto (región **AWS US West 2 (Oregon)**, la misma zona donde Render crea el servicio por defecto) y copiar la **connection string** (`postgresql://usuario:clave@...neon.tech/neondb?sslmode=require`).
+2. En Render: servicio → **Environment** → `DATABASE_URL` = esa connection string → **Save, rebuild and deploy**.
+3. Al arrancar, la app crea las tablas en Neon y carga el catálogo y la demo **una sola vez**. Desde ahí, todo lo que se registre queda guardado.
+
+`core/database.py` usa SQLite si `DATABASE_URL` está vacía y PostgreSQL (driver `psycopg`) si tiene una URL de Neon. La connection string es un secreto: va solo en el panel de Render, nunca en el repositorio.
+
+**Reiniciar la demo:** con una base persistente, las fechas de la demo quedan fijas desde el día en que se crearon. Antes de presentar, el administrador puede regenerarlas con `POST /api/admin/demo/reiniciar` (desde `/docs`). Solo toca al estudiante de prueba; las demás cuentas no cambian.
+
+Para correr las pruebas contra PostgreSQL: `TEST_DATABASE_URL=postgresql://... pytest`.
 
 ## Seguridad
 

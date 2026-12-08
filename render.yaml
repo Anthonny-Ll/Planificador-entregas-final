@@ -15,3 +15,5 @@ services:
         value: admin@udla.edu.ec
       - key: ADMIN_PASSWORD    # Render la pide al crear el Blueprint; no queda en el repo
         sync: false
+      - key: DATABASE_URL      # PostgreSQL de Neon para que los datos no se borren; se pone en el panel
+        sync: false

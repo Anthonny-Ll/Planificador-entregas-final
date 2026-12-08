@@ -6,7 +6,8 @@ import pytest
 
 # Debe definirse ANTES de importar la app para que use la BD temporal.
 _carpeta = tempfile.mkdtemp()
-os.environ["DATABASE_URL"] = f"sqlite:///{_carpeta}/test.db"
+# Con TEST_DATABASE_URL se pueden correr las pruebas contra PostgreSQL.
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL", f"sqlite:///{_carpeta}/test.db")
 os.environ["ADMIN_PASSWORD"] = "ClaveAdmin1"
 os.environ["DEMO_DATOS"] = "0"  # sin datos de demostración
 
