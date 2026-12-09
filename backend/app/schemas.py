@@ -303,6 +303,26 @@ class MetaPlanOut(BaseModel):
     entregas_en_riesgo: int
 
 
+class RiesgoMateriaOut(BaseModel):
+    inscripcion_id: int
+    materia: str
+    color: str
+    creditos: int
+    meta: float | None
+    estado: str
+    nota_necesaria: float | None
+    minima_posible: float
+    maxima_posible: float
+    puntos_en_juego: float
+    entregas_en_riesgo: int
+    probabilidad: int
+    probabilidad_texto: str
+    impacto: int
+    impacto_texto: str
+    riesgo: int
+    nivel: str
+
+
 class PlanOut(BaseModel):
     hoy: date
     fin_horizonte: date
@@ -312,6 +332,7 @@ class PlanOut(BaseModel):
     dias: list[DiaPlanOut]
     entregas: list[EntregaPlanOut]
     metas: list[MetaPlanOut]
+    matriz_riesgo: list[RiesgoMateriaOut]
     ruta_critica: list[int]
 
 

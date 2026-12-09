@@ -35,9 +35,11 @@ export default function Plan() {
 
   if (error) return <><h1>Plan de estudio</h1><ErrorServidor error={error} /></>
   if (!plan) return <p className="vacio">Calculando tu plan…</p>
-  // Matriz de riesgo con la nota más alta y más baja que se puede alcanzar en cada materia, según lo que falta por hacer y el tiempo disponible.
-  const matrizRiesgo = plan?.matriz_riesgo ?? []
-
+  // Matriz de riesgo por materia: riesgo = probabilidad × impacto (1 a 9).
+  // El backend ya la manda ordenada de la materia más riesgosa a la menos riesgosa.
+  const matrizRiesgo = plan.matriz_riesgo ?? []
+  const enCelda = (p, i) => matrizRiesgo.filter((m) => m.probabilidad === p && m.impacto === i)
+  const colorNivel = (riesgo) => (riesgo >= 6 ? 'alto' : riesgo >= 3 ? 'medio' : 'bajo')
 
   return (
     <>
@@ -55,21 +57,59 @@ export default function Plan() {
       {plan.avisos.map((a) => <div key={a} className="aviso aviso--alerta">{a}</div>)}
 
       {matrizRiesgo.length > 0 && (
-        <div className="tarjeta tarjeta--alerta">
+        <div className="tarjeta">
           <h2>Matriz de riesgo</h2>
           <p className="sub sub--chica">
-            La nota más alta y más baja que se puede alcanzar en cada materia según lo que falta por hacer y el tiempo disponible.
+            Riesgo = probabilidad de no llegar a tu meta × impacto (créditos × lo que falta por calificar).
+            Ordenada de la materia con más riesgo a la de menos.
           </p>
+
+          <div className="matriz">
+            <div className="matriz__eje matriz__eje--y">Probabilidad</div>
+            <div className="matriz__rejilla">
+              {[3, 2, 1].map((p) => (
+                <div key={p} className="matriz__fila">
+                  <span className="matriz__etiqueta">{['', 'Baja', 'Media', 'Alta'][p]}</span>
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className={`matriz__celda matriz__celda--${colorNivel(p * i)}`}>
+                      <small>{p * i}</small>
+                      {enCelda(p, i).map((m) => (
+                        <span key={m.inscripcion_id} className="matriz__materia" style={{ borderColor: m.color }}>
+                          {m.materia}
+                        </span>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ))}
+              <div className="matriz__fila matriz__fila--pie">
+                <span className="matriz__etiqueta" />
+                {['Bajo', 'Medio', 'Alto'].map((t) => <span key={t} className="matriz__etiqueta">{t}</span>)}
+              </div>
+            </div>
+            <div className="matriz__eje matriz__eje--x">Impacto</div>
+          </div>
+
           <div className="tabla-scroll">
             <table>
-              <thead><tr><th>Materia</th><th>Meta</th><th>Máx. posible</th><th>Mín. posible</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>#</th><th>Materia</th><th>Riesgo</th><th>Probabilidad</th><th>Impacto</th>
+                  <th>Meta</th><th>Nota necesaria</th><th>Mín. posible</th><th>Máx. posible</th>
+                </tr>
+              </thead>
               <tbody>
-                {matrizRiesgo.map((m) => (
-                  <tr key={m.materia_id} className={m.estado === 'inalcanzable' ? 'fila--riesgo' : ''}>
-                    <td>{m.materia}</td>
-                    <td>{m.meta}</td>
-                    <td>{m.maxima_posible}</td>
+                {matrizRiesgo.map((m, n) => (
+                  <tr key={m.inscripcion_id}>
+                    <td>{n + 1}</td>
+                    <td><span className="punto" style={{ background: m.color }} /> {m.materia}</td>
+                    <td><span className={`nivel nivel--${colorNivel(m.riesgo)}`}>{m.nivel} · {m.riesgo}</span></td>
+                    <td>{m.probabilidad_texto} ({m.probabilidad})</td>
+                    <td>{m.impacto_texto} ({m.impacto})</td>
+                    <td>{m.meta ?? '—'}</td>
+                    <td>{m.nota_necesaria ?? '—'}</td>
                     <td>{m.minima_posible}</td>
+                    <td>{m.maxima_posible}</td>
                   </tr>
                 ))}
               </tbody>

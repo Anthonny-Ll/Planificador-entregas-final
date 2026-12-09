@@ -26,6 +26,7 @@ from app.services.brightspace import ZONA_QUITO
 from app.services.grafo import crea_ciclo
 from app.services.intervalos import a_minutos, a_texto, restar, total_minutos, unir
 from app.services.notas import INALCANZABLE, TOLERANCIA, maxima_si_se_pierden
+from app.services import riesgo as matriz
 from app.services.planificador import (
     HORIZONTE_DIAS, REQUISITO_EN_RIESGO, SIN_TIEMPO, VENCIDA, TareaPlan, construir_huecos, planificar,
 )
@@ -256,6 +257,7 @@ def plan_de_estudio(
 
     # Impacto en la meta: ¿qué pasa si se pierden (nota 0) las entregas en riesgo?
     metas = []
+    matriz_riesgo = []
     for insc in inscripciones:
         r = resumen_de(insc)
         en_riesgo = [e for e in insc.entregas if plan["entregas"].get(e.id, {}).get("en_riesgo")]
@@ -268,6 +270,24 @@ def plan_de_estudio(
             "meta_en_peligro": insc.nota_meta is not None and r["estado"] != INALCANZABLE
                                and maxima_sin < insc.nota_meta - TOLERANCIA,
             "entregas_en_riesgo": len(en_riesgo),
+        })
+
+        # Matriz de riesgo: probabilidad (de no llegar a la meta) × impacto (lo que está en juego).
+        creditos = insc.asignatura.creditos
+        prob = matriz.probabilidad(r["estado"], r["nota_necesaria"], insc.asignatura.escala,
+                                   metas[-1]["meta_en_peligro"], len(en_riesgo))
+        imp = matriz.impacto(creditos, r["peso_por_calificar"])
+        matriz_riesgo.append({
+            "inscripcion_id": insc.id, "materia": insc.asignatura.nombre, "color": insc.color,
+            "creditos": creditos, "meta": insc.nota_meta, "estado": r["estado"],
+            "nota_necesaria": r["nota_necesaria"],
+            "minima_posible": r["acumulada"],  # si saca 0 en todo lo que falta
+            "maxima_posible": r["maxima_posible"],
+            "puntos_en_juego": matriz.puntos_en_juego(creditos, r["peso_por_calificar"]),
+            "entregas_en_riesgo": len(en_riesgo),
+            "probabilidad": prob, "probabilidad_texto": matriz.NIVELES[prob],
+            "impacto": imp, "impacto_texto": matriz.NIVELES[imp],
+            "riesgo": prob * imp, "nivel": matriz.nivel(prob * imp),
         })
 
     avisos = []
@@ -294,5 +314,6 @@ def plan_de_estudio(
         ],
         "entregas": salida_entregas,
         "metas": metas,
+        "matriz_riesgo": matriz.ordenar(matriz_riesgo),
         "ruta_critica": critica,
     }

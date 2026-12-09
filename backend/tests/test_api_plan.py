@@ -102,6 +102,13 @@ def test_plan_con_entregas_provisionales_y_riesgo(cliente, estudiante):
     meta = plan["metas"][0]
     assert meta["maxima_si_se_pierde_lo_en_riesgo"] == 9.75  # 10 − 10 × 2,5 % / 100
 
+    # Matriz de riesgo: una fila por materia, con riesgo = probabilidad × impacto.
+    fila = plan["matriz_riesgo"][0]
+    assert len(plan["matriz_riesgo"]) == 1 and fila["entregas_en_riesgo"] == 1
+    assert fila["probabilidad"] >= 2  # hay entregas en riesgo: al menos media
+    assert fila["riesgo"] == fila["probabilidad"] * fila["impacto"]
+    assert fila["minima_posible"] == 0  # todavía no hay notas
+
 
 def test_plan_sin_disponibilidad_avisa(cliente, estudiante):
     plan = cliente.get("/api/planificador", headers=estudiante).json()
