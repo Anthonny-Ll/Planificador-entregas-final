@@ -35,6 +35,9 @@ export default function Plan() {
 
   if (error) return <><h1>Plan de estudio</h1><ErrorServidor error={error} /></>
   if (!plan) return <p className="vacio">Calculando tu plan…</p>
+  // Matriz de riesgo con la nota más alta y más baja que se puede alcanzar en cada materia, según lo que falta por hacer y el tiempo disponible.
+  const matrizRiesgo = plan?.matriz_riesgo ?? []
+
 
   return (
     <>
@@ -50,6 +53,30 @@ export default function Plan() {
       </div>
 
       {plan.avisos.map((a) => <div key={a} className="aviso aviso--alerta">{a}</div>)}
+
+      {matrizRiesgo.length > 0 && (
+        <div className="tarjeta tarjeta--alerta">
+          <h2>Matriz de riesgo</h2>
+          <p className="sub sub--chica">
+            La nota más alta y más baja que se puede alcanzar en cada materia según lo que falta por hacer y el tiempo disponible.
+          </p>
+          <div className="tabla-scroll">
+            <table>
+              <thead><tr><th>Materia</th><th>Meta</th><th>Máx. posible</th><th>Mín. posible</th></tr></thead>
+              <tbody>
+                {matrizRiesgo.map((m) => (
+                  <tr key={m.materia_id} className={m.estado === 'inalcanzable' ? 'fila--riesgo' : ''}>
+                    <td>{m.materia}</td>
+                    <td>{m.meta}</td>
+                    <td>{m.maxima_posible}</td>
+                    <td>{m.minima_posible}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {metasMal.length > 0 && (
         <div className="tarjeta tarjeta--alerta">

@@ -3,7 +3,7 @@ import { api } from '../../api'
 import Campo from '../../components/Campo'
 import ErrorServidor from '../../components/ErrorServidor'
 
-const VACIA = { carrera_id: '', codigo: '', nombre: '', creditos: 3, escala: 10, pesos: [30, 30, 40] }
+const VACIA = { carrera_id: '', codigo: '', nombre: '', creditos: 3, escala: 10, pesos: [25, 35, 40] }
 
 export default function Asignaturas() {
   const [carreras, setCarreras] = useState([])
