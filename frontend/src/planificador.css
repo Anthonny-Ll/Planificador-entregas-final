@@ -13,6 +13,16 @@
 .cifras--plan div { background: var(--tarjeta); border: 1px solid var(--borde); }
 .cifras__mal b { color: var(--error); }
 
+/* ---------- Plan: matriz de metas ---------- */
+
+.matriz-metas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.matriz-metas__meta { display: flex; flex-direction: column; background: #fffaf2; border: 1px solid var(--borde); border-left: 5px solid; border-radius: 6px; padding: 6px 10px; font-size: .8rem; line-height: 1.3; }
+.matriz-metas__meta--provisional { border-style: dashed; border-left-style: solid; }
+.matriz-metas__meta--riesgo { background: var(--error-bg); border-color: #f0c4bf; }
+.matriz-metas__meta .titulo { font-weight: 600; overflow-wrap: anywhere; }
+.matriz-metas__meta .materia { color: var(--tenue); font-size: .72rem; }
+.matriz-metas__meta .hora { color: var(--suave); font-size: .72rem; font-variant-numeric: tabular-nums; }
+
 .lista-metas { list-style: none; margin: 8px 0 0; padding: 0; }
 .lista-metas li { border-left: 5px solid; padding: 6px 10px; margin-bottom: 6px; background: #fffaf2; border-radius: 6px; }
 .lista-metas span { display: block; color: var(--suave); font-size: .88rem; margin-top: 2px; }
